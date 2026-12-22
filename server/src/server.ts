@@ -43,4 +43,13 @@ sequelize.sync({ force: forceDatabaseRefresh }).then(() => {
         // Log the server start and database sync status
         console.log(`Server is listening on port ${PORT}`);
     });
+}).catch((error: unknown) => {
+    console.error('Server startup failed while connecting to the database:', error);
+    if (error instanceof Error && error.name === 'SequelizeHostNotFoundError') {
+        console.error(
+            'The database hostname could not be resolved. On Render, verify that the database is available, ' +
+            'then set DB_URL to its current Internal Database URL and ensure both services are in the same region.'
+        );
+    }
+    process.exit(1);
 });

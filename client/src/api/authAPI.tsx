@@ -27,7 +27,7 @@ const login = async (userInfo: UserLogin): Promise<LoginResponse> => {
     } catch (err) {
         // Log and rethrow a error if the request fails
         console.error('Error from user login:', err);
-        throw new Error('Could not fetch user info');
+        throw new Error('Could not fetch user info', { cause: err });
     }
 };
 

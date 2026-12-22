@@ -9,10 +9,10 @@
         "start:dev": "concurrently \"npm run server:dev\" \"wait-on tcp:3001 && npm run client:dev\"",
         "server": "cd server && npm start",
         "server:dev": "cd server && npm run dev",
-        "install": "cd server && npm i && cd ../client && npm i",
+        "install:all": "npm ci --include=dev && npm ci --prefix server --include=dev && npm ci --prefix client --include=dev",
         "client:build": "cd client && npm run build",
         "client:dev": "cd client && npm run dev",
-        "build": "cd server && npm install && npm run build && cd ../client && npm install && npm run build",
+        "build": "npm run build --prefix server && npm run client:build",
         "seed": "cd server && npm run seed",
         "clean": "rimraf client/dist server/dist"
     },
@@ -24,17 +24,19 @@
     ],
     "author": "",
     "devDependencies": {
-        "@types/node": "^18.17.0",
-        "concurrently": "^8.2.0",
-        "nodemon": "^3.0.1",
-        "rimraf": "^6.0.1",
-        "wait-on": "^7.0.1"
+        "@types/node": "^22.20.8",
+        "concurrently": "^10.1.0",
+        "nodemon": "^3.1.14",
+        "rimraf": "^6.1.6",
+        "typescript": "~5.9.3",
+        "wait-on": "^9.5.1"
     },
-    "dependencies": {
-        "glob": "^10.3.0",
-        "typescript": "^5.2.2"
+    "overrides": {
+        "nodemon": {
+            "minimatch": "^11.0.22"
+        }
     },
     "engines": {
-        "node": ">=18.0.0"
+        "node": "^22.13.0 || >=24.0.0"
     }
 }

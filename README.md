@@ -4,7 +4,7 @@ _A full-stack Kanban board app with secure JWT authentication, user assignment, 
 
 ![MIT License](https://img.shields.io/badge/license-MIT-green)
 ![Render Deploy](https://img.shields.io/badge/Deployed-Render-blue)
-![Node.js](https://img.shields.io/badge/Node.js-18%2B-brightgreen)
+![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-brightgreen)
 ![React](https://img.shields.io/badge/React-18+-blue)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-blue)
 ![Student Project](https://img.shields.io/badge/student_project-s_heim-yellow)
@@ -29,6 +29,7 @@ _A full-stack Kanban board app with secure JWT authentication, user assignment, 
   - [Prerequisites](#prerequisites)
   - [Quick Start](#quick-start)
   - [Installation](#installation)
+  - [Render Deployment and Database Troubleshooting](#render-deployment-and-database-troubleshooting)
   - [API Documentation](#api-documentation)
   - [Usage](#usage)
   - [License](#license)
@@ -91,7 +92,7 @@ The app is built with a TypeScript/React frontend and an Express/Sequelize/Postg
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18 or higher)
+- [Node.js](https://nodejs.org/) (v22.13+ on the 22.x LTS line, or v24+; Node 24 LTS recommended for Render)
 - [npm](https://www.npmjs.com/) (comes with Node.js)
 - [PostgreSQL](https://www.postgresql.org/) (local or cloud, e.g. Render)
 - A GitHub account (for cloning and contributing)
@@ -117,17 +118,17 @@ On GitHub, you can also browse the code, view commit history, open issues, and s
 2. **Install dependencies for both client and server:**
 
     ```bash
-    npm run install
+    npm run install:all
     ```
 
-    This command will install dependencies for both the `client` and `server` folders at once.
-    Alternatively, you can install them separately:
+    This command installs the locked root, server, and client dependencies, including the development tools needed to build.
+    Alternatively, after installing root dependencies with `npm ci`, you can install them separately:
 
     ```bash
     cd client
-    npm install
+    npm ci --include=dev
     cd ../server
-    npm install
+    npm ci --include=dev
     ```
 
 3. **Set up environment variables:**
@@ -166,11 +167,10 @@ On GitHub, you can also browse the code, view commit history, open issues, and s
       Build the frontend for production and ensure the backend is ready to serve static files.
 
         ```bash
-        cd client
-        npm run build
-        cd ../server
         npm run build
         ```
+
+      Run this from the repository root. It type-checks both projects and builds the server and client without connecting to or resetting the database.
 
 5. **Seed the database (optional for local dev):**
 
@@ -214,6 +214,41 @@ On GitHub, you can also browse the code, view commit history, open issues, and s
 
     - **For production:**
       Visit your deployed site URL (e.g., `https://your-production-site.com`)
+
+---
+
+## Render Deployment and Database Troubleshooting
+
+For a Render web service with the repository root as its Root Directory:
+
+- **Build Command:** `npm run install:all && npm run build`
+- **Start Command:** `node server/dist/server.js`
+- Set `NODE_VERSION=24`, `NODE_ENV=production`, `JWT_SECRET_KEY`, and `DB_URL` in the web service's **Environment** settings.
+- Set `DB_URL` to the full **Internal Database URL** copied from your Render Postgres database's connection details. The web service and database must be in the same region and workspace to use the internal connection.
+- Do not share the database URL or commit it to Git; it contains credentials.
+
+**Warning:** `npm run seed` drops and recreates database tables. Seeding is no longer an automatic build step; run it only when you intentionally want to reset and populate the database.
+
+### Dependency maintenance
+
+- React remains on 18 and Express on 4 to preserve application behavior. React Router is on 7 and Vite on 8 to address advisories not fixed on the older major versions.
+- ESLint uses `client/eslint.config.js` (flat config). Run `npm run lint --prefix client` to validate it.
+- TypeScript stays on 5.9 for compatibility with the TypeScript ESLint parser.
+- The root TypeScript configuration includes server sources only; the client uses its own JSX and browser configuration.
+- Root and server overrides scope `minimatch` 11.0.22+ to nodemon. The server also scopes `uuid` 11.1.1+ to Sequelize, retaining its CommonJS `v1`/`v4` APIs. These address upstream dependency advisories; review and remove them when upstream versions adopt patched dependencies.
+- Run `npm audit`, `npm audit --prefix server`, and `npm audit --prefix client` separately, then `npm run build` after updates. Do not blindly apply `npm audit fix --force`.
+
+### `SequelizeHostNotFoundError` / `getaddrinfo ENOTFOUND`
+
+This means the database hostname cannot be resolved; it is not a JWT or password error.
+
+1. Open the Render Postgres database and confirm its status is **Available**. If it has expired or been deleted, provision a replacement. [Free Render Postgres databases expire after 30 days](https://render.com/docs/free#free-postgres).
+2. Confirm the database and web service are in the same region and workspace. See [Render's connection documentation](https://render.com/docs/postgresql-creating-connecting#connect-to-your-database).
+3. Copy the database's current **Internal Database URL** into the web service's `DB_URL` variable. This app reads `DB_URL`, not `DATABASE_URL`; do not copy only the hostname or reuse a URL from an old database.
+4. Save the environment changes and redeploy using the non-destructive build command above.
+5. Confirm the logs show `Server is listening on port ...`. A replacement database starts empty; restore a backup if available, or intentionally seed demo data if you do not need to preserve existing records.
+
+The server logs database startup failures and exits with a nonzero status rather than starting without a working database. Updating the Render connection settings is still required to fix an unresolved hostname.
 
 ---
 
